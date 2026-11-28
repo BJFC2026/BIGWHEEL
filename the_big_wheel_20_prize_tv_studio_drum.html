@@ -1,0 +1,2568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Big Wheel — 20-Prize TV Studio Drum</title>
+  <style>
+    /* =========================================================================
+       1. ZERO-DEPENDENCY 1980s TV STUDIO PALETTE & RESET
+       ========================================================================= */
+    :root {
+      --bg-void: #03050c;
+      --bg-studio: #090e21;
+      --panel-surface: rgba(10, 16, 38, 0.94);
+      --gold-bright: #fef08a;
+      --gold-mid: #facc15;
+      --gold-deep: #b45309;
+      --red-bright: #ef4444;
+      --red-mid: #b91c1c;
+      --red-deep: #7f1d1d;
+      --cyan-led: #38bdf8;
+      --emerald-led: #34d399;
+      --text-light: #f8fafc;
+      --text-dim: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 35%, #16224a 0%, #070b1a 56%, #02040a 100%);
+      color: var(--text-light);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Fullscreen Confetti Canvas */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 70;
+    }
+
+    /* Dramatic Broadcast Vignette Overlay during Full-Screen Spin Zoom */
+    .broadcast-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 25;
+      opacity: 0;
+      background:
+        radial-gradient(circle at 56% 50%, transparent 32%, rgba(2, 4, 12, 0.55) 72%, rgba(0, 0, 0, 0.92) 100%),
+        radial-gradient(circle at 56% 50%, rgba(250, 204, 21, 0.14) 0%, transparent 55%);
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.is-broadcast-zoom .broadcast-vignette {
+      opacity: 1;
+    }
+
+    /* Optional Live TV Corner Bug during Broadcast Zoom */
+    .tv-live-bug {
+      position: fixed;
+      top: 18px;
+      left: 20px;
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(9, 13, 31, 0.88);
+      border: 2px solid rgba(250, 204, 21, 0.65);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
+      font-family: Impact, "Arial Black", system-ui, sans-serif;
+      font-size: 0.82rem;
+      letter-spacing: 1.4px;
+      color: var(--gold-bright);
+      opacity: 0;
+      transform: translateY(-14px);
+      pointer-events: none;
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+
+    body.is-broadcast-zoom .tv-live-bug {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .tv-live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 10px #ef4444;
+      animation: livePulse 0.9s infinite alternate;
+    }
+
+    @keyframes livePulse {
+      from { opacity: 0.45; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1.15); }
+    }
+
+    /* =========================================================================
+       2. FULL-VIEWPORT STUDIO SHELL + RETRACTING CHROME FOR BROADCAST ZOOM
+       ========================================================================= */
+    .studio-viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px 12px;
+      overflow: hidden;
+    }
+
+    /* Compact Top Control Bar */
+    .top-bar {
+      position: relative;
+      z-index: 30;
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(8, 12, 28, 0.96));
+      border: 2px solid rgba(250, 204, 21, 0.52);
+      border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+      will-change: transform, opacity;
+    }
+
+    body.is-broadcast-zoom .top-bar {
+      transform: translateY(-130%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .title-badge {
+      padding: 5px 12px;
+      border-radius: 9px;
+      background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+      border: 2px solid var(--gold-mid);
+      font-family: Impact, "Arial Black", system-ui, sans-serif;
+      font-size: 1.05rem;
+      letter-spacing: 1.5px;
+      color: var(--gold-bright);
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.45);
+    }
+
+    .round-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: #7dd3fc;
+    }
+
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* Studio Buttons & Toggle Pill */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
+      color: #090d1f;
+      border-color: #fef9c3;
+      box-shadow: 0 3px 12px rgba(234, 179, 8, 0.35);
+    }
+
+    .btn-studio {
+      background: linear-gradient(180deg, #1e3a8a 0%, #172554 100%);
+      color: var(--gold-bright);
+      border-color: rgba(250, 204, 21, 0.55);
+    }
+
+    .btn-icon {
+      background: rgba(15, 23, 42, 0.92);
+      color: #e2e8f0;
+      border-color: rgba(56, 189, 248, 0.45);
+      padding: 7px 10px;
+    }
+
+    .toggle-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(30, 58, 138, 0.55);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #f1f5f9;
+      cursor: pointer;
+    }
+
+    .toggle-switch input {
+      width: 14px;
+      height: 14px;
+      accent-color: var(--gold-mid);
+      cursor: pointer;
+    }
+
+    /* =========================================================================
+       3. CENTER STAGE & DRAMATIC TV BROADCAST CAMERA ZOOM CONTAINER
+       ========================================================================= */
+    .stage-center {
+      position: relative;
+      z-index: 20;
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    /* GPU-accelerated camera rig that zooms smoothly to full-screen on spin */
+    .camera-rig {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: 54% 50%;
+      transform: translate3d(0, 0, 0) scale(1);
+      transition: transform 1.05s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .wheel-stage {
+      position: relative;
+      /* Fits comfortably between top & bottom bars when idle */
+      height: min(64vh, 590px);
+      width: auto;
+      aspect-ratio: 760 / 820;
+      max-width: 92vw;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stage-spotlight {
+      position: absolute;
+      inset: 2%;
+      border-radius: 32px;
+      background: radial-gradient(circle, rgba(250, 204, 21, 0.3) 0%, rgba(185, 28, 28, 0.22) 55%, transparent 78%);
+      filter: blur(22px);
+      pointer-events: none;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    body.is-broadcast-zoom .stage-spotlight {
+      background: radial-gradient(circle, rgba(254, 240, 138, 0.52) 0%, rgba(239, 68, 68, 0.38) 56%, transparent 80%);
+      transform: scale(1.06);
+    }
+
+    #wheelCanvas {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+      filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.92));
+    }
+
+    #wheelCanvas.is-spinning {
+      cursor: default;
+    }
+
+    /* =========================================================================
+       4. COMPACT BOTTOM STUDIO CONTROL BAR (LED READOUT + METALLIC GOLD SPIN)
+       ========================================================================= */
+    .bottom-bar {
+      position: relative;
+      z-index: 30;
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      background: linear-gradient(180deg, rgba(10, 16, 38, 0.96), rgba(5, 8, 20, 0.98));
+      border: 2px solid rgba(250, 204, 21, 0.52);
+      border-radius: 16px;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+      will-change: transform, opacity;
+    }
+
+    body.is-broadcast-zoom .bottom-bar {
+      transform: translateY(135%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .bottom-main-row {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Studio LED Readout Strip */
+    .led-readout {
+      flex: 1;
+      min-width: 240px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 11px;
+      border-radius: 11px;
+      background: #02050e;
+      border: 2px solid rgba(56, 189, 248, 0.42);
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.85);
+    }
+
+    .led-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      background: #fffbeb;
+      border: 2px solid var(--gold-mid);
+      flex-shrink: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .led-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 2px;
+    }
+
+    .led-text-col {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .led-label {
+      font-size: 0.65rem;
+      font-weight: 900;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      color: var(--cyan-led);
+    }
+
+    .led-value {
+      font-family: Impact, "Arial Black", system-ui, sans-serif;
+      font-size: 1.18rem;
+      letter-spacing: 0.8px;
+      color: var(--gold-bright);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Prominent 3D Metallic Gold SPIN THE WHEEL Button */
+    .spin-gold-btn {
+      flex: 0 0 auto;
+      min-width: 255px;
+      padding: 13px 26px;
+      border-radius: 14px;
+      border: 3px solid #fef9c3;
+      background: linear-gradient(180deg, #fef08a 0%, #facc15 42%, #ca8a04 100%);
+      color: #090d1f;
+      font-family: Impact, "Arial Black", system-ui, sans-serif;
+      font-size: 1.38rem;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+      box-shadow:
+        0 6px 0 #78350f,
+        0 12px 24px rgba(250, 204, 21, 0.45),
+        inset 0 2px 3px rgba(255, 255, 255, 0.8);
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.1s ease;
+    }
+
+    .spin-gold-btn:hover:not(:disabled) {
+      filter: brightness(1.07);
+      transform: translateY(-2px);
+      box-shadow:
+        0 8px 0 #78350f,
+        0 16px 30px rgba(250, 204, 21, 0.6),
+        inset 0 2px 3px rgba(255, 255, 255, 0.85);
+    }
+
+    .spin-gold-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #78350f, 0 6px 14px rgba(250, 204, 21, 0.35);
+    }
+
+    .spin-gold-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: translateY(2px);
+      box-shadow: 0 3px 0 #78350f;
+    }
+
+    .helper-hint {
+      font-size: 0.72rem;
+      color: rgba(254, 240, 138, 0.84);
+      letter-spacing: 0.35px;
+      text-align: center;
+    }
+
+    /* =========================================================================
+       5. WINNER SPOTLIGHT & 20-PRIZE EDITOR MODALS
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 6, 23, 0.86);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .winner-card {
+      width: 100%;
+      max-width: 430px;
+      background: linear-gradient(180deg, #172554 0%, #090d1f 100%);
+      border: 4px solid var(--gold-mid);
+      border-radius: 24px;
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.92), 0 0 48px rgba(250, 204, 21, 0.45);
+      animation: winnerPop 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+
+    @keyframes winnerPop {
+      from { transform: scale(0.8); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .winner-eyebrow {
+      font-size: 0.8rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gold-mid);
+      margin-bottom: 12px;
+    }
+
+    .winner-frame {
+      width: 190px;
+      height: 190px;
+      margin: 0 auto 14px;
+      border-radius: 18px;
+      background: #fffbeb;
+      border: 4px solid var(--gold-mid);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .winner-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 8px;
+    }
+
+    .winner-title {
+      font-family: Impact, "Arial Black", system-ui, sans-serif;
+      font-size: 2rem;
+      letter-spacing: 1px;
+      color: var(--gold-bright);
+      text-shadow: 0 3px 6px rgba(0, 0, 0, 0.85);
+      margin-bottom: 6px;
+    }
+
+    .winner-tally {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      margin-bottom: 18px;
+    }
+
+    /* 20-Prize Editor Modal */
+    .editor-dialog {
+      width: 100%;
+      max-width: 820px;
+      max-height: 88vh;
+      background: #0b132b;
+      border: 3px solid var(--gold-mid);
+      border-radius: 22px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.92);
+    }
+
+    .editor-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.35);
+      margin-bottom: 12px;
+    }
+
+    .editor-title {
+      font-family: Impact, "Arial Black", system-ui, sans-serif;
+      font-size: 1.35rem;
+      letter-spacing: 1px;
+      color: var(--gold-bright);
+    }
+
+    .editor-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      margin-bottom: 12px;
+    }
+
+    .slots-grid {
+      flex: 1;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 10px;
+      padding-right: 4px;
+    }
+
+    .slot-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+    }
+
+    .slot-num {
+      width: 32px;
+      font-weight: 900;
+      font-size: 0.82rem;
+      color: var(--gold-mid);
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .slot-img-btn {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      border-radius: 10px;
+      background: #fffbeb;
+      border: 2px solid var(--gold-mid);
+      overflow: hidden;
+      flex-shrink: 0;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .slot-img-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 2px;
+    }
+
+    .slot-img-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      color: var(--gold-bright);
+      font-size: 0.6rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .slot-img-btn:hover .slot-img-overlay {
+      opacity: 1;
+    }
+
+    .slot-input {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: #020617;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .slot-input:focus {
+      outline: none;
+      border-color: var(--gold-mid);
+    }
+
+    .editor-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      margin-top: 12px;
+      border-top: 1px solid rgba(59, 130, 246, 0.35);
+    }
+
+    /* Toast Notification Banner */
+    .toast-banner {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 80;
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: #0f172a;
+      border: 2px solid var(--gold-mid);
+      color: var(--gold-bright);
+      font-size: 0.78rem;
+      font-weight: 800;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      .spin-gold-btn {
+        width: 100%;
+        min-width: 0;
+        font-size: 1.25rem;
+        padding: 12px 16px;
+      }
+      .wheel-stage {
+        height: min(56vh, 470px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Fullscreen Confetti Overlay -->
+  <canvas id="confettiCanvas" width="1280" height="800"></canvas>
+
+  <!-- Dramatic Broadcast Camera Vignette & Live TV Bug -->
+  <div class="broadcast-vignette"></div>
+  <div id="tvLiveBug" class="tv-live-bug">
+    <span class="tv-live-dot"></span>
+    <span id="tvLiveLabel">LIVE • SHOWCASE SPIN</span>
+  </div>
+
+  <!-- Hidden File Inputs for Bulk & Single Prize Uploads -->
+  <input type="file" id="bulkImageInput" accept="image/*" multiple style="display:none" />
+  <input type="file" id="singleImageInput" accept="image/*" style="display:none" />
+
+  <!-- Toast Banner -->
+  <div id="toastBanner" class="toast-banner"></div>
+
+  <!-- Full-Viewport TV Studio Container -->
+  <div class="studio-viewport">
+    <!-- Top Compact Control Bar -->
+    <header class="top-bar">
+      <div class="brand-cluster">
+        <div class="title-badge">THE BIG WHEEL</div>
+        <span id="roundBadge" class="round-badge">0 / 20 WON</span>
+      </div>
+
+      <div class="top-controls">
+        <button id="quickUploadBtn" type="button" class="btn btn-gold">
+          <span>📤 UPLOAD IMAGES</span>
+        </button>
+        <button id="openEditorBtn" type="button" class="btn btn-studio">
+          <span>🎁 EDIT 20 PRIZES</span>
+        </button>
+        <label class="toggle-switch" title="Each prize is only won once until all 20 are won">
+          <input type="checkbox" id="noRepeatToggle" checked />
+          <span>No-Repeat Mode</span>
+        </label>
+        <button id="resetRoundBtn" type="button" class="btn btn-studio" title="Reset current 20-prize round">
+          ↺ RESET
+        </button>
+        <button id="muteBtn" type="button" class="btn btn-icon" title="Mute / Unmute Studio Sound">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Center Stage with Broadcast Camera Zoom Rig -->
+    <main class="stage-center">
+      <div id="cameraRig" class="camera-rig">
+        <div id="wheelStage" class="wheel-stage">
+          <div class="stage-spotlight"></div>
+          <canvas id="wheelCanvas" width="760" height="820"></canvas>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Compact Control Bar -->
+    <footer class="bottom-bar">
+      <div class="bottom-main-row">
+        <!-- Studio LED Readout Strip -->
+        <div class="led-readout">
+          <div class="led-thumb">
+            <img id="ledPrizeImg" alt="Prize under arrow" />
+          </div>
+          <div class="led-text-col">
+            <div id="ledSubLabel" class="led-label">CURRENTLY POINTING AT • SLOT #1</div>
+            <div id="ledPrizeTitle" class="led-value">SPORTS CAR</div>
+          </div>
+        </div>
+
+        <!-- Prominent 3D Metallic Gold SPIN Button (ONLY spin trigger) -->
+        <button id="spinBtn" type="button" class="spin-gold-btn">
+          ★ SPIN THE WHEEL ★
+        </button>
+      </div>
+      <div class="helper-hint">
+        Click SPIN THE WHEEL to spin • Click any panel when stopped to customize
+      </div>
+    </footer>
+  </div>
+
+  <!-- Winner Spotlight Modal -->
+  <div id="winnerModal" class="modal-backdrop">
+    <div class="winner-card">
+      <div class="winner-eyebrow">★ CONGRATULATIONS — YOU WON ★</div>
+      <div class="winner-frame">
+        <img id="winnerModalImg" alt="Winning Prize" />
+      </div>
+      <div id="winnerModalTitle" class="winner-title">SPORTS CAR</div>
+      <div id="winnerModalTally" class="winner-tally">Slot #1 • 19 prizes remaining in this round</div>
+      <button id="closeWinnerBtn" type="button" class="btn btn-gold" style="width:100%; padding:13px; font-size:0.96rem;">
+        CONTINUE
+      </button>
+    </div>
+  </div>
+
+  <!-- 20-Prize Editor Modal -->
+  <div id="editorModal" class="modal-backdrop">
+    <div class="editor-dialog">
+      <div class="editor-top">
+        <div class="editor-title">🎁 EDIT 20 SHOWCASE PRIZES</div>
+        <button id="closeEditorBtn" type="button" class="btn btn-studio">✕ CLOSE</button>
+      </div>
+
+      <div class="editor-toolbar">
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button id="editorBulkUploadBtn" type="button" class="btn btn-gold">
+            📤 UPLOAD UP TO 20 IMAGES
+          </button>
+          <button id="restoreDefaultsBtn" type="button" class="btn btn-studio">
+            ↺ RESTORE 20 DEFAULT PRIZES
+          </button>
+        </div>
+        <span style="font-size:0.74rem; color:#fde047; font-weight:700;">
+          Click any prize image to upload/replace it
+        </span>
+      </div>
+
+      <div id="slotsGrid" class="slots-grid"></div>
+
+      <div class="editor-footer">
+        <span style="font-size:0.75rem; color:#94a3b8;">20 Drum Panels • Saved automatically in browser</span>
+        <button id="saveEditorBtn" type="button" class="btn btn-gold" style="padding:10px 22px;">
+          ✓ DONE &amp; SAVE
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =========================================================================
+         1. CONSTANTS & DOM REFERENCES
+         ========================================================================= */
+      var PANEL_COUNT = 20;
+      var TAU = Math.PI * 2;
+      var CANVAS_W = 760;
+      var CANVAS_H = 820;
+      var STORAGE_KEY = "big_wheel_1980s_broadcast_v4";
+
+      var wheelCanvas = document.getElementById("wheelCanvas");
+      var wheelCtx = wheelCanvas.getContext("2d");
+      var confettiCanvas = document.getElementById("confettiCanvas");
+      var confettiCtx = confettiCanvas.getContext("2d");
+
+      var cameraRig = document.getElementById("cameraRig");
+      var wheelStage = document.getElementById("wheelStage");
+      var tvLiveLabel = document.getElementById("tvLiveLabel");
+
+      var roundBadge = document.getElementById("roundBadge");
+      var quickUploadBtn = document.getElementById("quickUploadBtn");
+      var openEditorBtn = document.getElementById("openEditorBtn");
+      var noRepeatToggle = document.getElementById("noRepeatToggle");
+      var resetRoundBtn = document.getElementById("resetRoundBtn");
+      var muteBtn = document.getElementById("muteBtn");
+
+      var ledPrizeImg = document.getElementById("ledPrizeImg");
+      var ledSubLabel = document.getElementById("ledSubLabel");
+      var ledPrizeTitle = document.getElementById("ledPrizeTitle");
+      var spinBtn = document.getElementById("spinBtn");
+
+      var winnerModal = document.getElementById("winnerModal");
+      var winnerModalImg = document.getElementById("winnerModalImg");
+      var winnerModalTitle = document.getElementById("winnerModalTitle");
+      var winnerModalTally = document.getElementById("winnerModalTally");
+      var closeWinnerBtn = document.getElementById("closeWinnerBtn");
+
+      var editorModal = document.getElementById("editorModal");
+      var closeEditorBtn = document.getElementById("closeEditorBtn");
+      var saveEditorBtn = document.getElementById("saveEditorBtn");
+      var editorBulkUploadBtn = document.getElementById("editorBulkUploadBtn");
+      var restoreDefaultsBtn = document.getElementById("restoreDefaultsBtn");
+      var slotsGrid = document.getElementById("slotsGrid");
+
+      var bulkImageInput = document.getElementById("bulkImageInput");
+      var singleImageInput = document.getElementById("singleImageInput");
+      var toastBanner = document.getElementById("toastBanner");
+
+      /* =========================================================================
+         2. 20 SYNCHRONOUS OFFSCREEN-CANVAS STARTER PRIZES (FRAME-1 RENDER)
+         ========================================================================= */
+      function drawStarterPrizeArtwork(ctx, type, w, h) {
+        var cx = w / 2;
+        var cy = h / 2 - 6;
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        switch (type) {
+          case "car": {
+            ctx.fillStyle = "#dc2626";
+            ctx.beginPath();
+            ctx.moveTo(cx - 64, cy + 16);
+            ctx.lineTo(cx - 56, cy - 2);
+            ctx.lineTo(cx - 26, cy - 22);
+            ctx.lineTo(cx + 22, cy - 22);
+            ctx.lineTo(cx + 54, cy - 2);
+            ctx.lineTo(cx + 66, cy + 16);
+            ctx.closePath();
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = "#7f1d1d";
+            ctx.stroke();
+
+            ctx.fillStyle = "#bae6fd";
+            ctx.beginPath();
+            ctx.moveTo(cx - 22, cy - 17);
+            ctx.lineTo(cx + 18, cy - 17);
+            ctx.lineTo(cx + 34, cy - 3);
+            ctx.lineTo(cx - 34, cy - 3);
+            ctx.closePath();
+            ctx.fill();
+
+            [-36, 36].forEach(function (dx) {
+              ctx.fillStyle = "#0f172a";
+              ctx.beginPath();
+              ctx.arc(cx + dx, cy + 18, 15, 0, TAU);
+              ctx.fill();
+              ctx.fillStyle = "#e2e8f0";
+              ctx.beginPath();
+              ctx.arc(cx + dx, cy + 18, 7, 0, TAU);
+              ctx.fill();
+            });
+            break;
+          }
+          case "cruise": {
+            ctx.fillStyle = "#0284c7";
+            ctx.fillRect(cx - 68, cy + 14, 136, 18);
+            ctx.fillStyle = "#0f172a";
+            ctx.beginPath();
+            ctx.moveTo(cx - 62, cy - 2);
+            ctx.lineTo(cx + 62, cy - 2);
+            ctx.lineTo(cx + 46, cy + 16);
+            ctx.lineTo(cx - 46, cy + 16);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = "#f8fafc";
+            ctx.fillRect(cx - 44, cy - 16, 88, 14);
+            ctx.fillRect(cx - 28, cy - 28, 56, 12);
+            ctx.fillStyle = "#ef4444";
+            ctx.fillRect(cx - 10, cy - 40, 16, 12);
+            break;
+          }
+          case "tropical": {
+            ctx.fillStyle = "#fde047";
+            ctx.beginPath();
+            ctx.arc(cx + 34, cy - 22, 16, 0, TAU);
+            ctx.fill();
+            ctx.fillStyle = "#0284c7";
+            ctx.fillRect(cx - 66, cy + 10, 132, 22);
+            ctx.fillStyle = "#fef3c7";
+            ctx.beginPath();
+            ctx.ellipse(cx - 12, cy + 14, 52, 14, 0, Math.PI, TAU);
+            ctx.fill();
+            ctx.strokeStyle = "#78350f";
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(cx - 22, cy + 8);
+            ctx.quadraticCurveTo(cx - 26, cy - 16, cx - 14, cy - 30);
+            ctx.stroke();
+            ctx.fillStyle = "#16a34a";
+            [-0.7, -0.2, 0.3, 0.8].forEach(function (a) {
+              ctx.save();
+              ctx.translate(cx - 14, cy - 30);
+              ctx.rotate(a);
+              ctx.beginPath();
+              ctx.ellipse(14, 0, 16, 5, 0, 0, TAU);
+              ctx.fill();
+              ctx.restore();
+            });
+            break;
+          }
+          case "tv": {
+            ctx.fillStyle = "#334155";
+            ctx.fillRect(cx - 56, cy - 30, 112, 62);
+            ctx.strokeStyle = "#facc15";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(cx - 56, cy - 30, 112, 62);
+            var tvGrad = ctx.createLinearGradient(cx - 48, cy - 22, cx + 48, cy + 24);
+            tvGrad.addColorStop(0, "#38bdf8");
+            tvGrad.addColorStop(0.5, "#a855f7");
+            tvGrad.addColorStop(1, "#f43f5e");
+            ctx.fillStyle = tvGrad;
+            ctx.fillRect(cx - 48, cy - 22, 96, 46);
+            ctx.fillStyle = "#0f172a";
+            ctx.fillRect(cx - 24, cy + 32, 48, 7);
+            break;
+          }
+          case "ring": {
+            ctx.strokeStyle = "#facc15";
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.arc(cx, cy + 10, 24, 0, TAU);
+            ctx.stroke();
+            ctx.fillStyle = "#38bdf8";
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 34);
+            ctx.lineTo(cx + 20, cy - 18);
+            ctx.lineTo(cx, cy - 4);
+            ctx.lineTo(cx - 20, cy - 18);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            break;
+          }
+          case "stereo": {
+            ctx.fillStyle = "#1e293b";
+            ctx.fillRect(cx - 64, cy - 22, 128, 50);
+            ctx.strokeStyle = "#94a3b8";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(cx - 64, cy - 22, 128, 50);
+            [-40, 40].forEach(function (dx) {
+              ctx.fillStyle = "#0f172a";
+              ctx.beginPath();
+              ctx.arc(cx + dx, cy + 4, 17, 0, TAU);
+              ctx.fill();
+              ctx.strokeStyle = "#facc15";
+              ctx.lineWidth = 2.5;
+              ctx.stroke();
+            });
+            ctx.fillStyle = "#38bdf8";
+            ctx.fillRect(cx - 16, cy - 12, 32, 12);
+            ctx.fillStyle = "#334155";
+            ctx.fillRect(cx - 16, cy + 5, 32, 14);
+            break;
+          }
+          case "kitchen": {
+            ctx.fillStyle = "#cbd5e1";
+            ctx.fillRect(cx - 52, cy - 32, 44, 66);
+            ctx.fillRect(cx - 2, cy - 14, 54, 48);
+            ctx.strokeStyle = "#475569";
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(cx - 52, cy - 32, 44, 66);
+            ctx.strokeRect(cx - 2, cy - 14, 54, 48);
+            ctx.fillStyle = "#0f172a";
+            ctx.fillRect(cx + 6, cy - 2, 38, 22);
+            break;
+          }
+          case "cash": {
+            ctx.fillStyle = "#16a34a";
+            ctx.fillRect(cx - 58, cy - 24, 116, 52);
+            ctx.strokeStyle = "#14532d";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(cx - 58, cy - 24, 116, 52);
+            ctx.fillStyle = "#fef08a";
+            ctx.fillRect(cx - 14, cy - 24, 28, 52);
+            ctx.fillStyle = "#14532d";
+            ctx.font = "900 32px Impact, Arial Black, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("$", cx, cy + 2);
+            break;
+          }
+          case "watch": {
+            ctx.fillStyle = "#92400e";
+            ctx.fillRect(cx - 16, cy - 42, 32, 84);
+            ctx.fillStyle = "#facc15";
+            ctx.beginPath();
+            ctx.arc(cx, cy, 27, 0, TAU);
+            ctx.fill();
+            ctx.fillStyle = "#0f172a";
+            ctx.beginPath();
+            ctx.arc(cx, cy, 20, 0, TAU);
+            ctx.fill();
+            ctx.strokeStyle = "#fde047";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx, cy - 13);
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + 10, cy + 4);
+            ctx.stroke();
+            break;
+          }
+          case "camper": {
+            ctx.fillStyle = "#fef3c7";
+            ctx.beginPath();
+            ctx.roundRect(cx - 62, cy - 22, 124, 42, 10);
+            ctx.fill();
+            ctx.strokeStyle = "#b45309";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.fillStyle = "#ea580c";
+            ctx.fillRect(cx - 60, cy - 2, 120, 10);
+            ctx.fillStyle = "#38bdf8";
+            ctx.fillRect(cx + 26, cy - 16, 28, 14);
+            [-36, 36].forEach(function (dx) {
+              ctx.fillStyle = "#0f172a";
+              ctx.beginPath();
+              ctx.arc(cx + dx, cy + 22, 13, 0, TAU);
+              ctx.fill();
+            });
+            break;
+          }
+          case "jetski": {
+            ctx.fillStyle = "#06b6d4";
+            ctx.fillRect(cx - 66, cy + 16, 132, 14);
+            ctx.fillStyle = "#f97316";
+            ctx.beginPath();
+            ctx.moveTo(cx - 54, cy + 14);
+            ctx.lineTo(cx - 36, cy - 6);
+            ctx.lineTo(cx + 12, cy - 6);
+            ctx.lineTo(cx + 56, cy + 6);
+            ctx.lineTo(cx + 44, cy + 16);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = "#0f172a";
+            ctx.fillRect(cx - 24, cy - 18, 22, 12);
+            break;
+          }
+          case "wardrobe": {
+            ctx.fillStyle = "#7c3aed";
+            ctx.beginPath();
+            ctx.moveTo(cx - 22, cy - 28);
+            ctx.lineTo(cx + 22, cy - 28);
+            ctx.lineTo(cx + 42, cy + 32);
+            ctx.lineTo(cx - 42, cy + 32);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = "#facc15";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.fillStyle = "#f43f5e";
+            ctx.fillRect(cx + 16, cy - 4, 34, 36);
+            break;
+          }
+          case "arcade": {
+            ctx.fillStyle = "#1d4ed8";
+            ctx.beginPath();
+            ctx.moveTo(cx - 32, cy + 36);
+            ctx.lineTo(cx - 32, cy - 36);
+            ctx.lineTo(cx + 22, cy - 36);
+            ctx.lineTo(cx + 32, cy - 12);
+            ctx.lineTo(cx + 32, cy + 36);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = "#facc15";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.fillStyle = "#090d1f";
+            ctx.fillRect(cx - 22, cy - 26, 40, 26);
+            ctx.fillStyle = "#22d3ee";
+            ctx.fillRect(cx - 16, cy - 20, 10, 10);
+            ctx.fillStyle = "#ef4444";
+            ctx.beginPath();
+            ctx.arc(cx + 8, cy + 8, 5, 0, TAU);
+            ctx.fill();
+            break;
+          }
+          case "piano": {
+            ctx.fillStyle = "#0f172a";
+            ctx.beginPath();
+            ctx.moveTo(cx - 56, cy + 16);
+            ctx.lineTo(cx - 56, cy - 26);
+            ctx.quadraticCurveTo(cx + 10, cy - 30, cx + 56, cy + 2);
+            ctx.lineTo(cx + 56, cy + 16);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(cx - 52, cy + 8, 66, 8);
+            ctx.fillStyle = "#334155";
+            ctx.fillRect(cx - 48, cy + 16, 7, 18);
+            ctx.fillRect(cx + 42, cy + 16, 7, 18);
+            break;
+          }
+          case "bike": {
+            [-36, 36].forEach(function (dx) {
+              ctx.strokeStyle = "#0f172a";
+              ctx.lineWidth = 5;
+              ctx.beginPath();
+              ctx.arc(cx + dx, cy + 16, 18, 0, TAU);
+              ctx.stroke();
+            });
+            ctx.strokeStyle = "#16a34a";
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(cx - 36, cy + 16);
+            ctx.lineTo(cx - 8, cy - 12);
+            ctx.lineTo(cx + 24, cy - 12);
+            ctx.lineTo(cx + 36, cy + 16);
+            ctx.moveTo(cx - 8, cy - 12);
+            ctx.lineTo(cx + 4, cy + 16);
+            ctx.stroke();
+            break;
+          }
+          case "gold": {
+            var bars = [[-44, 10], [4, 10], [-20, -16]];
+            bars.forEach(function (b) {
+              ctx.fillStyle = "#eab308";
+              ctx.beginPath();
+              ctx.moveTo(cx + b[0], cy + b[1] + 18);
+              ctx.lineTo(cx + b[0] + 10, cy + b[1]);
+              ctx.lineTo(cx + b[0] + 46, cy + b[1]);
+              ctx.lineTo(cx + b[0] + 56, cy + b[1] + 18);
+              ctx.closePath();
+              ctx.fill();
+              ctx.strokeStyle = "#854d0e";
+              ctx.lineWidth = 2.5;
+              ctx.stroke();
+            });
+            break;
+          }
+          case "dining": {
+            ctx.fillStyle = "#92400e";
+            ctx.fillRect(cx - 46, cy - 4, 92, 10);
+            ctx.fillRect(cx - 34, cy + 6, 8, 26);
+            ctx.fillRect(cx + 26, cy + 6, 8, 26);
+            ctx.fillStyle = "#b45309";
+            ctx.fillRect(cx - 64, cy - 22, 14, 54);
+            ctx.fillRect(cx + 50, cy - 22, 14, 54);
+            break;
+          }
+          case "spa": {
+            [-0.55, -0.28, 0, 0.28, 0.55].forEach(function (ang) {
+              ctx.save();
+              ctx.translate(cx, cy + 18);
+              ctx.rotate(ang);
+              ctx.fillStyle = "#ec4899";
+              ctx.beginPath();
+              ctx.ellipse(0, -24, 11, 26, 0, 0, TAU);
+              ctx.fill();
+              ctx.restore();
+            });
+            break;
+          }
+          case "camera": {
+            ctx.fillStyle = "#1e293b";
+            ctx.beginPath();
+            ctx.roundRect(cx - 48, cy - 20, 96, 52, 10);
+            ctx.fill();
+            ctx.fillStyle = "#334155";
+            ctx.fillRect(cx - 22, cy - 30, 44, 12);
+            ctx.fillStyle = "#38bdf8";
+            ctx.beginPath();
+            ctx.arc(cx, cy + 6, 20, 0, TAU);
+            ctx.fill();
+            ctx.strokeStyle = "#f8fafc";
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            break;
+          }
+          default: {
+            // Mystery Bonus Gift Box
+            ctx.fillStyle = "#dc2626";
+            ctx.fillRect(cx - 38, cy - 16, 76, 48);
+            ctx.fillStyle = "#b91c1c";
+            ctx.fillRect(cx - 44, cy - 28, 88, 14);
+            ctx.fillStyle = "#facc15";
+            ctx.fillRect(cx - 8, cy - 28, 16, 60);
+            ctx.fillRect(cx - 38, cy + 2, 76, 12);
+            break;
+          }
+        }
+        ctx.restore();
+      }
+
+      function createOffscreenPrizeCanvas(name, iconType, bgTint) {
+        var c = document.createElement("canvas");
+        c.width = 240;
+        c.height = 190;
+        var ctx = c.getContext("2d");
+
+        var grad = ctx.createRadialGradient(120, 80, 10, 120, 95, 130);
+        grad.addColorStop(0, "#ffffff");
+        grad.addColorStop(0.68, "#fef9c3");
+        grad.addColorStop(1, bgTint);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 240, 190);
+
+        drawStarterPrizeArtwork(ctx, iconType, 240, 155);
+
+        ctx.fillStyle = "#090d1f";
+        ctx.fillRect(8, 146, 224, 36);
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(8, 146, 224, 36);
+
+        ctx.fillStyle = "#fef08a";
+        ctx.font = "900 15px Impact, Arial Black, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(name, 120, 164, 210);
+
+        return c;
+      }
+
+      function buildDefaultPrizes() {
+        var specs = [
+          ["SPORTS CAR", "car", "#fecaca"],
+          ["DREAM CRUISE", "cruise", "#bae6fd"],
+          ["TROPICAL VACATION", "tropical", "#fed7aa"],
+          ["BIG SCREEN TV", "tv", "#ddd6fe"],
+          ["DIAMOND RING", "ring", "#bae6fd"],
+          ["STEREO SYSTEM", "stereo", "#c7d2fe"],
+          ["KITCHEN MAKEOVER", "kitchen", "#e2e8f0"],
+          ["CASH JACKPOT", "cash", "#bbf7d0"],
+          ["LUXURY WATCH", "watch", "#fde68a"],
+          ["CAMPER VAN", "camper", "#fed7aa"],
+          ["JET SKI", "jetski", "#bae6fd"],
+          ["DESIGNER WARDROBE", "wardrobe", "#e9d5ff"],
+          ["HOME ARCADE", "arcade", "#bfdbfe"],
+          ["GRAND PIANO", "piano", "#cbd5e1"],
+          ["MOUNTAIN BIKE", "bike", "#bbf7d0"],
+          ["GOLD BARS", "gold", "#fef08a"],
+          ["DINING SET", "dining", "#fde68a"],
+          ["SPA RETREAT", "spa", "#fbcfe8"],
+          ["CAMERA KIT", "camera", "#cbd5e1"],
+          ["MYSTERY BONUS", "mystery", "#fecaca"]
+        ];
+
+        return specs.map(function (s, idx) {
+          return {
+            id: "starter_" + (idx + 1),
+            name: s[0],
+            dataUrl: "",
+            source: createOffscreenPrizeCanvas(s[0], s[1], s[2])
+          };
+        });
+      }
+
+      /* =========================================================================
+         3. GAME STATE & HEAVY 1980s FLYWHEEL / CAMERA ZOOM STATE
+         ========================================================================= */
+      var prizes = buildDefaultPrizes();
+      var currentRotation = 0; // Radians around drum axis; 0 centers Slot #1 at arrow
+      var angularVelocity = 0;
+      var isSpinning = false;
+      var spinStartTime = 0;
+      var spinDuration = 12200; // 11.5 to 13.5 seconds heavy flywheel spin
+      var spinStartRot = 0;
+      var spinTargetRot = 0;
+      var lastPegIndex = 0;
+      var flapperAngle = 0;
+      var flapperVel = 0;
+      var winningIndex = -1;
+      var marqueeTick = 0;
+      var bulbFlashBoost = 0;
+      var wonIndices = new Set();
+      var isMuted = false;
+      var editingSlotIndex = -1;
+      var lastFrameTime = performance.now();
+      var visibleHitboxes = [];
+      var zoomPhase = "idle"; // "idle" | "spin" | "crawl" | "hold"
+      var zoomReleaseTimer = null;
+
+      /* =========================================================================
+         4. DRAMATIC TV BROADCAST CAMERA ZOOM CONTROLLER
+         ========================================================================= */
+      function computeBroadcastZoomScale(extraCrawlBoost) {
+        var vw = window.innerWidth || 1024;
+        var vh = window.innerHeight || 768;
+        var baseW = wheelStage.offsetWidth || 500;
+        var baseH = wheelStage.offsetHeight || 540;
+
+        // Expand wheel stage smoothly to fill the full screen height/width
+        var fitScale = Math.min((vw * 0.96) / baseW, (vh * 0.97) / baseH);
+        var targetScale = Math.max(1.22, fitScale) + (extraCrawlBoost || 0);
+        return Math.min(targetScale, 2.35);
+      }
+
+      function applyBroadcastCamera(phase) {
+        if (zoomPhase === phase) return;
+        zoomPhase = phase;
+
+        if (phase === "idle") {
+          document.body.classList.remove("is-broadcast-zoom");
+          cameraRig.style.transition = "transform 0.95s cubic-bezier(0.22, 1, 0.36, 1)";
+          cameraRig.style.transform = "translate3d(0px, 0px, 0px) scale(1)";
+          return;
+        }
+
+        document.body.classList.add("is-broadcast-zoom");
+
+        if (phase === "spin") {
+          tvLiveLabel.textContent = "LIVE • SHOWCASE SPIN";
+          var scaleSpin = computeBroadcastZoomScale(0.04);
+          // Subtle track left (-3.5% vw) so the center-right arrow + spinning panels frame dead-center
+          var shiftX = -(window.innerWidth || 1024) * 0.032;
+          cameraRig.style.transition = "transform 1.1s cubic-bezier(0.22, 1, 0.36, 1)";
+          cameraRig.style.transform = "translate3d(" + shiftX.toFixed(1) + "px, 0px, 0px) scale(" + scaleSpin.toFixed(3) + ")";
+        } else if (phase === "crawl") {
+          tvLiveLabel.textContent = "LIVE • FINAL APPROACH";
+          // Push in an extra ~9% closer onto the red arrow & incoming prize panels during final 25%
+          var scaleCrawl = computeBroadcastZoomScale(0.14);
+          var shiftCrawlX = -(window.innerWidth || 1024) * 0.052;
+          cameraRig.style.transition = "transform 2.4s cubic-bezier(0.25, 0.46, 0.45, 0.94)";
+          cameraRig.style.transform = "translate3d(" + shiftCrawlX.toFixed(1) + "px, 0px, 0px) scale(" + scaleCrawl.toFixed(3) + ")";
+        } else if (phase === "hold") {
+          tvLiveLabel.textContent = "★ WINNER LOCKED IN ★";
+        }
+      }
+
+      window.addEventListener("resize", function () {
+        resizeConfetti();
+        if (zoomPhase === "spin" || zoomPhase === "crawl" || zoomPhase === "hold") {
+          var boost = zoomPhase === "spin" ? 0.04 : 0.14;
+          var s = computeBroadcastZoomScale(boost);
+          var sx = -(window.innerWidth || 1024) * (zoomPhase === "spin" ? 0.032 : 0.052);
+          cameraRig.style.transform = "translate3d(" + sx.toFixed(1) + "px, 0px, 0px) scale(" + s.toFixed(3) + ")";
+        }
+      });
+
+      /* =========================================================================
+         5. TOAST, LOCALSTORAGE & IMAGE UPLOAD HELPERS
+         ========================================================================= */
+      var toastTimer = null;
+      function showToast(msg) {
+        toastBanner.textContent = msg;
+        toastBanner.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastBanner.classList.remove("show");
+        }, 2800);
+      }
+
+      function savePrizesToStorage() {
+        try {
+          var payload = prizes.map(function (p) {
+            return { id: p.id, name: p.name, dataUrl: p.dataUrl || "" };
+          });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (e) {}
+      }
+
+      function hydrateCustomImage(prizeObj) {
+        if (!prizeObj.dataUrl) return;
+        try {
+          var img = new Image();
+          img.onload = function () {
+            prizeObj.source = img;
+            drawWheel();
+            updateLedReadout(getCenterPanelIndex(currentRotation));
+          };
+          img.src = prizeObj.dataUrl;
+        } catch (e) {}
+      }
+
+      function loadPrizesFromStorage() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length === PANEL_COUNT) {
+            for (var i = 0; i < PANEL_COUNT; i++) {
+              if (parsed[i] && typeof parsed[i].name === "string") {
+                prizes[i].name = parsed[i].name;
+              }
+              if (parsed[i] && parsed[i].dataUrl) {
+                prizes[i].dataUrl = parsed[i].dataUrl;
+                hydrateCustomImage(prizes[i]);
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      function processUploadedImageFile(file) {
+        return new Promise(function (resolve) {
+          try {
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+              var img = new Image();
+              img.onload = function () {
+                var maxDim = 340;
+                var w = img.width || 240;
+                var h = img.height || 190;
+                if (w > maxDim || h > maxDim) {
+                  if (w >= h) {
+                    h = Math.max(1, Math.round((h * maxDim) / w));
+                    w = maxDim;
+                  } else {
+                    w = Math.max(1, Math.round((w * maxDim) / h));
+                    h = maxDim;
+                  }
+                }
+                var off = document.createElement("canvas");
+                off.width = w;
+                off.height = h;
+                var octx = off.getContext("2d");
+                octx.drawImage(img, 0, 0, w, h);
+                var dataUrl = off.toDataURL("image/png");
+                var cleanName = (file.name || "CUSTOM PRIZE")
+                  .replace(/\.[^/.]+$/, "")
+                  .replace(/[-_]+/g, " ")
+                  .trim()
+                  .toUpperCase()
+                  .slice(0, 22) || "CUSTOM PRIZE";
+
+                resolve({
+                  name: cleanName,
+                  dataUrl: dataUrl,
+                  source: off
+                });
+              };
+              img.onerror = function () { resolve(null); };
+              img.src = ev.target.result;
+            };
+            reader.onerror = function () { resolve(null); };
+            reader.readAsDataURL(file);
+          } catch (e) {
+            resolve(null);
+          }
+        });
+      }
+
+      function getPrizeThumbnailUrl(prize) {
+        if (prize.dataUrl) return prize.dataUrl;
+        if (prize.source && typeof prize.source.toDataURL === "function") {
+          try {
+            prize.cachedThumb = prize.cachedThumb || prize.source.toDataURL("image/png");
+            return prize.cachedThumb;
+          } catch (e) {}
+        }
+        return "";
+      }
+
+      /* =========================================================================
+         6. PROCEDURAL WEB AUDIO API SOUND EFFECTS (CLACKER THUD & 80s FANFARE)
+         ========================================================================= */
+      var audioCtx = null;
+
+      function ensureAudio() {
+        try {
+          if (!audioCtx) {
+            var Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume().catch(function () {});
+          }
+        } catch (e) {}
+      }
+
+      function playHeavyClackerThud(speedRatio) {
+        if (isMuted) return;
+        try {
+          ensureAudio();
+          if (!audioCtx) return;
+          var now = audioCtx.currentTime;
+          var s = Math.max(0.06, Math.min(1.0, speedRatio || 0.25));
+
+          // Deep leather/wood mechanical thud
+          var thudOsc = audioCtx.createOscillator();
+          var thudGain = audioCtx.createGain();
+          thudOsc.type = "triangle";
+          thudOsc.frequency.setValueAtTime(125 + s * 115, now);
+          thudOsc.frequency.exponentialRampToValueAtTime(40, now + 0.08);
+
+          var vol = 0.23 + (1 - s) * 0.13;
+          thudGain.gain.setValueAtTime(vol, now);
+          thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+          thudOsc.connect(thudGain);
+          thudGain.connect(audioCtx.destination);
+          thudOsc.start(now);
+          thudOsc.stop(now + 0.095);
+
+          // Crisp brass-peg transient snap
+          var snapOsc = audioCtx.createOscillator();
+          var snapGain = audioCtx.createGain();
+          snapOsc.type = "square";
+          snapOsc.frequency.setValueAtTime(320 + s * 180, now);
+          snapOsc.frequency.exponentialRampToValueAtTime(92, now + 0.026);
+
+          snapGain.gain.setValueAtTime(0.085, now);
+          snapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+
+          snapOsc.connect(snapGain);
+          snapGain.connect(audioCtx.destination);
+          snapOsc.start(now);
+          snapOsc.stop(now + 0.034);
+        } catch (e) {}
+      }
+
+      function playVictoryFanfare() {
+        if (isMuted) return;
+        try {
+          ensureAudio();
+          if (!audioCtx) return;
+          var now = audioCtx.currentTime;
+          // Warm 1980s game-show synth-brass chord arpeggio
+          var notes = [392.0, 493.88, 587.33, 783.99, 987.77];
+          for (var i = 0; i < notes.length; i++) {
+            var t0 = now + i * 0.11;
+            var dur = i === notes.length - 1 ? 0.78 : 0.2;
+            var osc = audioCtx.createOscillator();
+            var gain = audioCtx.createGain();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(notes[i], t0);
+
+            var lp = audioCtx.createBiquadFilter();
+            lp.type = "lowpass";
+            lp.frequency.setValueAtTime(2100, t0);
+
+            gain.gain.setValueAtTime(0.001, t0);
+            gain.gain.linearRampToValueAtTime(0.16, t0 + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+
+            osc.connect(lp);
+            lp.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(t0);
+            osc.stop(t0 + dur + 0.04);
+          }
+        } catch (e) {}
+      }
+
+      /* =========================================================================
+         7. STRAIGHT-ON 3D VERTICAL CYLINDRICAL 20-PANEL DRUM RENDERER (760x820)
+         ========================================================================= */
+      function getArcAngle() {
+        return TAU / PANEL_COUNT;
+      }
+
+      function getCenterPanelIndex(rotation) {
+        var arc = getArcAngle();
+        var norm = ((rotation % TAU) + TAU) % TAU;
+        var rel = (TAU - norm + arc / 2) % TAU;
+        return Math.floor(rel / arc) % PANEL_COUNT;
+      }
+
+      function getPegStepCount(rotation) {
+        var arc = getArcAngle();
+        return Math.floor((rotation + arc / 2) / arc);
+      }
+
+      function drawWheel() {
+        var W = CANVAS_W;
+        var H = CANVAS_H;
+        var centerY = H / 2;
+        var drumCenterX = 335;
+        var drumHalfW = 196;
+        var drumRadiusY = 362;
+        var arc = getArcAngle();
+
+        wheelCtx.clearRect(0, 0, W, H);
+        visibleHitboxes = [];
+
+        // A. Studio Cabinet Housing & Gold Bezel
+        var housingLeft = 46;
+        var housingRight = 626;
+        var housingTop = 18;
+        var housingBottom = H - 18;
+
+        wheelCtx.save();
+        wheelCtx.fillStyle = "#060a17";
+        wheelCtx.strokeStyle = "#facc15";
+        wheelCtx.lineWidth = 6;
+        wheelCtx.beginPath();
+        wheelCtx.roundRect(housingLeft, housingTop, housingRight - housingLeft, housingBottom - housingTop, 26);
+        wheelCtx.fill();
+        wheelCtx.stroke();
+
+        // Recessed Dark Drum Well
+        var wellLeft = drumCenterX - drumHalfW - 24;
+        var wellRight = drumCenterX + drumHalfW + 46;
+        wheelCtx.fillStyle = "#02050d";
+        wheelCtx.fillRect(wellLeft, housingTop + 14, wellRight - wellLeft, housingBottom - housingTop - 28);
+
+        // Metallic Gold Vertical Rails
+        var railGrad = wheelCtx.createLinearGradient(0, housingTop, 0, housingBottom);
+        railGrad.addColorStop(0, "#78350f");
+        railGrad.addColorStop(0.25, "#facc15");
+        railGrad.addColorStop(0.5, "#fef9c3");
+        railGrad.addColorStop(0.75, "#facc15");
+        railGrad.addColorStop(1, "#78350f");
+
+        wheelCtx.fillStyle = railGrad;
+        wheelCtx.fillRect(wellLeft - 8, housingTop + 10, 8, housingBottom - housingTop - 20);
+        wheelCtx.fillRect(wellRight, housingTop + 10, 8, housingBottom - housingTop - 20);
+        wheelCtx.restore();
+
+        // B. Flanking Vertical Marquee Columns (Warm Gold & Ruby Bulbs)
+        var bulbsPerCol = 16;
+        var colX = [
+          housingLeft + 26,
+          housingLeft + 52,
+          housingRight - 52,
+          housingRight - 26
+        ];
+        var chaseDiv = isSpinning ? Math.max(4, Math.round(12 - Math.abs(angularVelocity) * 45)) : 16;
+        var chaseStep = Math.floor(marqueeTick / chaseDiv);
+        var bulbPalette = ["#fef08a", "#ef4444", "#facc15", "#ffffff"];
+
+        for (var c = 0; c < colX.length; c++) {
+          for (var r = 0; r < bulbsPerCol; r++) {
+            var frac = (r + 0.5) / bulbsPerCol;
+            var by = housingTop + 26 + frac * (housingBottom - housingTop - 52);
+            var lit = false;
+
+            if (!isSpinning && winningIndex !== -1) {
+              lit = (Math.floor(marqueeTick / 4) + r + c) % 2 === 0;
+            } else if (isSpinning) {
+              lit = ((r + chaseStep + (c % 2)) % 3 !== 0) || bulbFlashBoost > 0.45;
+            } else {
+              lit = (r + chaseStep + c) % 2 === 0;
+            }
+
+            wheelCtx.save();
+            wheelCtx.beginPath();
+            wheelCtx.arc(colX[c], by, 7.5, 0, TAU);
+            if (lit) {
+              var glow = isSpinning ? bulbPalette[(r + c) % bulbPalette.length] : "#fef08a";
+              wheelCtx.fillStyle = "#ffffff";
+              wheelCtx.shadowColor = glow;
+              wheelCtx.shadowBlur = isSpinning ? 16 : 10;
+            } else {
+              wheelCtx.fillStyle = "#291d06";
+              wheelCtx.shadowBlur = 0;
+            }
+            wheelCtx.fill();
+            wheelCtx.shadowBlur = 0;
+            wheelCtx.lineWidth = 1.5;
+            wheelCtx.strokeStyle = "#b45309";
+            wheelCtx.stroke();
+            wheelCtx.restore();
+          }
+        }
+
+        // C. Right-Side 3D Drum Rim Depth
+        wheelCtx.save();
+        wheelCtx.beginPath();
+        wheelCtx.ellipse(
+          drumCenterX + drumHalfW + 8,
+          centerY,
+          32,
+          drumRadiusY * 0.96,
+          0,
+          -Math.PI / 2,
+          Math.PI / 2
+        );
+        var rimGrad = wheelCtx.createLinearGradient(0, centerY - drumRadiusY, 0, centerY + drumRadiusY);
+        rimGrad.addColorStop(0, "#0f172a");
+        rimGrad.addColorStop(0.5, "#334155");
+        rimGrad.addColorStop(1, "#090d1f");
+        wheelCtx.fillStyle = rimGrad;
+        wheelCtx.fill();
+        wheelCtx.lineWidth = 4;
+        wheelCtx.strokeStyle = "#b45309";
+        wheelCtx.stroke();
+        wheelCtx.restore();
+
+        // D. Project Visible Front Panels of the 20-Panel Vertical Cylindrical Drum
+        var panels = [];
+        for (var i = 0; i < PANEL_COUNT; i++) {
+          var theta = currentRotation + i * arc;
+          theta = Math.atan2(Math.sin(theta), Math.cos(theta));
+
+          var tTop = theta - arc / 2;
+          var tBot = theta + arc / 2;
+          if (Math.cos(tTop) <= 0 && Math.cos(tBot) <= 0) continue;
+
+          var cTop = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, tTop));
+          var cBot = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, tBot));
+
+          var yTop = centerY + Math.sin(cTop) * drumRadiusY;
+          var yBot = centerY + Math.sin(cBot) * drumRadiusY;
+          var pHeight = yBot - yTop;
+          if (pHeight < 1.5) continue;
+
+          var depth = Math.max(0, Math.cos(theta));
+          panels.push({
+            index: i,
+            yTop: yTop,
+            yBot: yBot,
+            pHeight: pHeight,
+            depth: depth
+          });
+        }
+
+        panels.sort(function (a, b) {
+          return a.depth - b.depth;
+        });
+
+        // E. Draw Each Cylindrical Panel
+        for (var k = 0; k < panels.length; k++) {
+          var p = panels[k];
+          var idx = p.index;
+          var prize = prizes[idx];
+          var isWinner = (!isSpinning && winningIndex === idx);
+          var isWonDimmed = (noRepeatToggle.checked && wonIndices.has(idx) && !isWinner);
+          var isRed = (idx % 2 === 1);
+          var isGrand = (idx === 0);
+
+          var halfW = drumHalfW * (0.93 + 0.07 * p.depth);
+          var xLeft = drumCenterX - halfW;
+          var xRight = drumCenterX + halfW;
+          var panelW = halfW * 2;
+
+          visibleHitboxes.push({
+            index: idx,
+            xLeft: xLeft,
+            xRight: xRight,
+            yTop: p.yTop,
+            yBot: p.yBot
+          });
+
+          wheelCtx.save();
+
+          // Alternating Studio Black/Charcoal and Crimson-Red Panel Base
+          var pGrad = wheelCtx.createLinearGradient(xLeft, p.yTop, xRight, p.yBot);
+          if (isWinner && Math.floor(marqueeTick / 4) % 2 === 0) {
+            pGrad.addColorStop(0, "#fef08a");
+            pGrad.addColorStop(0.5, "#ffffff");
+            pGrad.addColorStop(1, "#facc15");
+          } else if (isGrand) {
+            pGrad.addColorStop(0, "#78350f");
+            pGrad.addColorStop(0.5, "#d97706");
+            pGrad.addColorStop(1, "#78350f");
+          } else if (isRed) {
+            pGrad.addColorStop(0, "#7f1d1d");
+            pGrad.addColorStop(0.5, "#b91c1c");
+            pGrad.addColorStop(1, "#7f1d1d");
+          } else {
+            pGrad.addColorStop(0, "#090a0f");
+            pGrad.addColorStop(0.5, "#171923");
+            pGrad.addColorStop(1, "#090a0f");
+          }
+
+          wheelCtx.fillStyle = pGrad;
+          wheelCtx.fillRect(xLeft, p.yTop, panelW, p.pHeight);
+
+          // Recessed Cream/Gold-Framed Prize Plaque
+          var padX = 15;
+          var padY = Math.max(3, p.pHeight * 0.085);
+          var inX = xLeft + padX;
+          var inY = p.yTop + padY;
+          var inW = panelW - padX * 2;
+          var inH = Math.max(2, p.pHeight - padY * 2);
+
+          if (inH > 6) {
+            wheelCtx.fillStyle = isWonDimmed ? "#1e293b" : "#fffbeb";
+            wheelCtx.beginPath();
+            wheelCtx.roundRect(inX, inY, inW, inH, Math.min(10, inH * 0.24));
+            wheelCtx.fill();
+
+            wheelCtx.save();
+            wheelCtx.beginPath();
+            wheelCtx.roundRect(inX + 2, inY + 2, Math.max(1, inW - 4), Math.max(1, inH - 4), Math.min(8, inH * 0.2));
+            wheelCtx.clip();
+
+            // Subtle inner top recess shadow
+            if (!isWonDimmed && inH > 14) {
+              var recess = wheelCtx.createLinearGradient(0, inY, 0, inY + Math.min(12, inH * 0.3));
+              recess.addColorStop(0, "rgba(120, 53, 15, 0.22)");
+              recess.addColorStop(1, "rgba(120, 53, 15, 0)");
+              wheelCtx.fillStyle = recess;
+              wheelCtx.fillRect(inX, inY, inW, Math.min(12, inH * 0.3));
+            }
+
+            if (isWonDimmed) {
+              wheelCtx.globalAlpha = 0.28;
+            }
+
+            // Prize Image Thumbnail (Aspect-Ratio Contained)
+            var imgBoxW = Math.min(inW * 0.35, 110);
+            var imgBoxH = Math.max(4, inH - 8);
+            var imgCx = inX + 10 + imgBoxW / 2;
+            var imgCy = inY + inH / 2;
+            var src = prize && prize.source;
+
+            if (src) {
+              var sw = src.naturalWidth || src.width || 240;
+              var sh = src.naturalHeight || src.height || 190;
+              if (sw > 0 && sh > 0) {
+                var asp = sw / sh;
+                var dw = imgBoxW * 0.94;
+                var dh = imgBoxH * 0.94;
+                if (dw / dh > asp) {
+                  dw = dh * asp;
+                } else {
+                  dh = dw / asp;
+                }
+                wheelCtx.drawImage(src, imgCx - dw / 2, imgCy - dh / 2, dw, dh);
+              }
+            }
+
+            // Crisp Bold Label Banner + Slot Number Foreshortened to Cylindrical Curvature
+            var bannerX = inX + imgBoxW + 16;
+            var bannerW = Math.max(44, inW - imgBoxW - 24);
+            var scaleY = Math.max(0.22, p.depth);
+
+            wheelCtx.save();
+            wheelCtx.translate(bannerX, inY + inH / 2);
+            wheelCtx.scale(1, scaleY);
+
+            // Slot pill tag
+            wheelCtx.font = "900 12px system-ui, sans-serif";
+            wheelCtx.fillStyle = isWonDimmed ? "#94a3b8" : "#b45309";
+            wheelCtx.textAlign = "left";
+            wheelCtx.textBaseline = "middle";
+            wheelCtx.fillText("SLOT #" + (idx + 1), 4, -20);
+
+            // Crisp bold label banner at bottom of plaque
+            wheelCtx.fillStyle = isWonDimmed ? "#0f172a" : "#090d1f";
+            wheelCtx.beginPath();
+            wheelCtx.roundRect(0, -6, bannerW, 30, 6);
+            wheelCtx.fill();
+
+            wheelCtx.font = "900 20px Impact, 'Arial Black', system-ui, sans-serif";
+            wheelCtx.fillStyle = isWonDimmed ? "#94a3b8" : "#fef08a";
+            wheelCtx.fillText(prize ? prize.name : "PRIZE " + (idx + 1), 8, 10, bannerW - 16);
+            wheelCtx.restore();
+
+            // Subtle WON Ribbon Overlay if Already Won in No-Repeat Mode
+            if (isWonDimmed && inH > 22) {
+              wheelCtx.globalAlpha = 1.0;
+              wheelCtx.save();
+              wheelCtx.translate(inX + inW / 2, inY + inH / 2);
+              wheelCtx.scale(1, Math.max(0.3, p.depth));
+              wheelCtx.fillStyle = "rgba(185, 28, 28, 0.94)";
+              wheelCtx.strokeStyle = "#facc15";
+              wheelCtx.lineWidth = 2.5;
+              wheelCtx.beginPath();
+              wheelCtx.roundRect(-52, -16, 104, 32, 8);
+              wheelCtx.fill();
+              wheelCtx.stroke();
+
+              wheelCtx.font = "900 17px Impact, 'Arial Black', system-ui, sans-serif";
+              wheelCtx.fillStyle = "#fef08a";
+              wheelCtx.textAlign = "center";
+              wheelCtx.textBaseline = "middle";
+              wheelCtx.fillText("✓ WON", 0, 1);
+              wheelCtx.restore();
+            }
+
+            wheelCtx.restore(); // End plaque clip
+
+            // Polished Gold Frame Border
+            wheelCtx.lineWidth = Math.max(1.5, 3.5 * p.depth);
+            wheelCtx.strokeStyle = isWonDimmed ? "#78350f" : "#facc15";
+            wheelCtx.beginPath();
+            wheelCtx.roundRect(inX, inY, inW, inH, Math.min(10, inH * 0.24));
+            wheelCtx.stroke();
+          }
+
+          // Cylindrical Top & Bottom Horizon Shading
+          var shadeAlpha = Math.pow(1 - p.depth, 1.55) * 0.75;
+          if (shadeAlpha > 0.01) {
+            wheelCtx.fillStyle = "rgba(2, 6, 23, " + shadeAlpha.toFixed(3) + ")";
+            wheelCtx.fillRect(xLeft, p.yTop, panelW, p.pHeight);
+          }
+
+          // Thick Metallic Gold Horizontal Divider Bar + Left/Right Rivets + Physical Right Edge Peg
+          wheelCtx.fillStyle = "#facc15";
+          wheelCtx.fillRect(xLeft, p.yTop - 2.5, panelW, 5);
+
+          if (p.depth > 0.22) {
+            // Left rivet
+            wheelCtx.beginPath();
+            wheelCtx.arc(xLeft + 7, p.yTop, 3 * p.depth + 1.2, 0, TAU);
+            wheelCtx.fillStyle = "#fef9c3";
+            wheelCtx.fill();
+
+            // Right protruding brass/silver divider peg
+            wheelCtx.beginPath();
+            wheelCtx.arc(xRight + 4, p.yTop, 6 * p.depth + 2, 0, TAU);
+            wheelCtx.fillStyle = "#fef9c3";
+            wheelCtx.fill();
+            wheelCtx.lineWidth = 1.6;
+            wheelCtx.strokeStyle = "#78350f";
+            wheelCtx.stroke();
+          }
+
+          wheelCtx.restore();
+        }
+
+        // F. Bright Overhead Studio Specular Highlight near Center
+        var spotGrad = wheelCtx.createLinearGradient(0, centerY - 165, 0, centerY + 65);
+        spotGrad.addColorStop(0, "rgba(255,255,255,0)");
+        spotGrad.addColorStop(0.45, "rgba(254,249,195,0.19)");
+        spotGrad.addColorStop(1, "rgba(255,255,255,0)");
+        wheelCtx.fillStyle = spotGrad;
+        wheelCtx.fillRect(drumCenterX - drumHalfW, centerY - 165, drumHalfW * 2, 230);
+
+        // G. Large Glossy 3D Red Studio Pointer Arrow Mounted on Right Side
+        wheelCtx.save();
+        var tipX = drumCenterX + drumHalfW - 14;
+        var tailX = W - 18;
+        var midY = centerY;
+        var pivotX = tailX - 24;
+
+        wheelCtx.translate(pivotX, midY);
+        wheelCtx.rotate(flapperAngle);
+        wheelCtx.translate(-pivotX, -midY);
+
+        wheelCtx.shadowColor = "rgba(0, 0, 0, 0.85)";
+        wheelCtx.shadowBlur = 18;
+        wheelCtx.shadowOffsetX = -6;
+        wheelCtx.shadowOffsetY = 10;
+
+        wheelCtx.beginPath();
+        wheelCtx.moveTo(tipX, midY);
+        wheelCtx.lineTo(tipX + 86, midY - 66);
+        wheelCtx.lineTo(tipX + 86, midY - 36);
+        wheelCtx.lineTo(tailX, midY - 50);
+        wheelCtx.lineTo(tailX, midY + 50);
+        wheelCtx.lineTo(tipX + 86, midY + 36);
+        wheelCtx.lineTo(tipX + 86, midY + 66);
+        wheelCtx.closePath();
+
+        var arrowGrad = wheelCtx.createLinearGradient(tipX, midY - 66, tailX, midY + 66);
+        arrowGrad.addColorStop(0, "#f87171");
+        arrowGrad.addColorStop(0.45, "#dc2626");
+        arrowGrad.addColorStop(1, "#7f1d1d");
+        wheelCtx.fillStyle = arrowGrad;
+        wheelCtx.fill();
+
+        wheelCtx.shadowBlur = 0;
+        wheelCtx.shadowOffsetX = 0;
+        wheelCtx.shadowOffsetY = 0;
+
+        wheelCtx.lineWidth = 3.5;
+        wheelCtx.strokeStyle = "#fca5a5";
+        wheelCtx.stroke();
+
+        // Signature Trapezoidal Cutout Tail
+        wheelCtx.beginPath();
+        wheelCtx.moveTo(tipX + 114, midY - 21);
+        wheelCtx.lineTo(tailX - 22, midY - 29);
+        wheelCtx.lineTo(tailX - 22, midY + 29);
+        wheelCtx.lineTo(tipX + 114, midY + 21);
+        wheelCtx.closePath();
+        wheelCtx.fillStyle = "#060a17";
+        wheelCtx.fill();
+        wheelCtx.lineWidth = 2.5;
+        wheelCtx.strokeStyle = "#f87171";
+        wheelCtx.stroke();
+
+        // Center Metallic Pivot Bolt
+        wheelCtx.beginPath();
+        wheelCtx.arc(pivotX + 8, midY, 8, 0, TAU);
+        wheelCtx.fillStyle = "#e2e8f0";
+        wheelCtx.fill();
+        wheelCtx.lineWidth = 2;
+        wheelCtx.strokeStyle = "#475569";
+        wheelCtx.stroke();
+
+        wheelCtx.restore();
+      }
+
+      /* =========================================================================
+         8. CELEBRATORY CANVAS CONFETTI SYSTEM
+         ========================================================================= */
+      var confetti = [];
+      var CONFETTI_COLORS = ["#facc15", "#ef4444", "#38bdf8", "#34d399", "#f472b6", "#ffffff"];
+
+      function spawnConfettiBurst() {
+        var cw = confettiCanvas.width || window.innerWidth || 800;
+        var ch = confettiCanvas.height || window.innerHeight || 600;
+        for (var i = 0; i < 130; i++) {
+          var ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.65;
+          var spd = 7 + Math.random() * 11;
+          confetti.push({
+            x: cw * 0.5 + (Math.random() - 0.5) * 200,
+            y: ch * 0.45,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 2,
+            size: 6 + Math.random() * 8,
+            color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+            rot: Math.random() * TAU,
+            vRot: (Math.random() - 0.5) * 0.24,
+            life: 1.0
+          });
+        }
+      }
+
+      function updateAndDrawConfetti() {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        if (confetti.length === 0) return;
+
+        for (var i = confetti.length - 1; i >= 0; i--) {
+          var p = confetti[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.28;
+          p.vx *= 0.99;
+          p.rot += p.vRot;
+          p.life -= 0.011;
+
+          if (p.life <= 0 || p.y > confettiCanvas.height + 30) {
+            confetti.splice(i, 1);
+            continue;
+          }
+
+          confettiCtx.save();
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate(p.rot);
+          confettiCtx.globalAlpha = Math.max(0, p.life);
+          confettiCtx.fillStyle = p.color;
+          confettiCtx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+          confettiCtx.restore();
+        }
+      }
+
+      /* =========================================================================
+         9. HEAVY 1980s FLYWHEEL PHYSICS & NO-REPEAT ROUND MANAGEMENT
+         ========================================================================= */
+      function updateLedReadout(idx) {
+        var prize = prizes[idx] || prizes[0];
+        if (!prize) return;
+        var thumbUrl = getPrizeThumbnailUrl(prize);
+        if (thumbUrl && ledPrizeImg.src !== thumbUrl) {
+          ledPrizeImg.src = thumbUrl;
+        }
+        ledPrizeTitle.textContent = prize.name;
+        if (!isSpinning && winningIndex === -1) {
+          ledSubLabel.textContent = "CURRENTLY POINTING AT • SLOT #" + (idx + 1);
+        }
+      }
+
+      function updateRoundBadge() {
+        if (noRepeatToggle.checked) {
+          roundBadge.textContent = wonIndices.size >= PANEL_COUNT
+            ? "20 / 20 WON!"
+            : wonIndices.size + " / 20 WON";
+        } else {
+          roundBadge.textContent = "FREE SPIN MODE";
+        }
+      }
+
+      function resetRound(isAuto) {
+        if (isSpinning) return;
+        wonIndices.clear();
+        winningIndex = -1;
+        updateRoundBadge();
+        updateLedReadout(getCenterPanelIndex(currentRotation));
+        drawWheel();
+        if (!isAuto) {
+          showToast("Round reset — all 20 prizes are back on the Big Wheel!");
+        }
+      }
+
+      function startHeavySpin() {
+        if (isSpinning) return;
+        if (winnerModal.classList.contains("open") || editorModal.classList.contains("open")) return;
+        if (zoomReleaseTimer) {
+          clearTimeout(zoomReleaseTimer);
+          zoomReleaseTimer = null;
+        }
+
+        if (noRepeatToggle.checked && wonIndices.size >= PANEL_COUNT) {
+          resetRound(true);
+        }
+
+        var candidates = [];
+        for (var i = 0; i < PANEL_COUNT; i++) {
+          if (!noRepeatToggle.checked || !wonIndices.has(i)) {
+            candidates.push(i);
+          }
+        }
+        var targetIdx = candidates[Math.floor(Math.random() * candidates.length)];
+
+        ensureAudio();
+        isSpinning = true;
+        winningIndex = -1;
+        spinBtn.disabled = true;
+        resetRoundBtn.disabled = true;
+        quickUploadBtn.disabled = true;
+        openEditorBtn.disabled = true;
+        wheelCanvas.classList.add("is-spinning");
+
+        // Trigger dramatic full-screen TV broadcast zoom!
+        applyBroadcastCamera("spin");
+
+        var arc = getArcAngle();
+        var curNorm = ((currentRotation % TAU) + TAU) % TAU;
+        var desiredNorm = ((TAU - targetIdx * arc) % TAU + TAU) % TAU;
+        var jitter = (Math.random() - 0.5) * (arc * 0.44);
+        // 3 to 4 full revolutions (60 to 80+ panels) of a heavy 1980s drum
+        var fullRevolutions = (3 + Math.floor(Math.random() * 2)) * TAU;
+        var delta = ((desiredNorm - curNorm + jitter) % TAU + TAU) % TAU + fullRevolutions;
+
+        spinStartRot = currentRotation;
+        spinTargetRot = currentRotation + delta;
+        spinStartTime = performance.now();
+        // Long, heavy 11.5s to 13.5s spin
+        spinDuration = 11500 + Math.random() * 2000;
+        lastPegIndex = getPegStepCount(currentRotation);
+      }
+
+      function finishSpin() {
+        isSpinning = false;
+        wheelCanvas.classList.remove("is-spinning");
+
+        winningIndex = getCenterPanelIndex(currentRotation);
+        if (noRepeatToggle.checked) {
+          wonIndices.add(winningIndex);
+        }
+
+        var wonPrize = prizes[winningIndex];
+        var thumbUrl = getPrizeThumbnailUrl(wonPrize);
+        var remaining = Math.max(0, PANEL_COUNT - wonIndices.size);
+
+        updateRoundBadge();
+        updateLedReadout(winningIndex);
+        ledSubLabel.textContent = "★ WINNER LOCKED IN • SLOT #" + (winningIndex + 1) + " ★";
+        playVictoryFanfare();
+
+        // Hold the dramatic close-up for 0.65s while the winning panel flashes,
+        // then smoothly zoom back out to the full studio view right as Winner Spotlight launches!
+        applyBroadcastCamera("hold");
+
+        zoomReleaseTimer = setTimeout(function () {
+          zoomReleaseTimer = null;
+          applyBroadcastCamera("idle");
+          spawnConfettiBurst();
+
+          winnerModalImg.src = thumbUrl;
+          winnerModalTitle.textContent = wonPrize.name;
+          winnerModalTally.textContent = noRepeatToggle.checked
+            ? (remaining === 0
+                ? "Slot #" + (winningIndex + 1) + " • All 20 prizes won! Next spin starts a fresh round."
+                : "Slot #" + (winningIndex + 1) + " • " + remaining + " prize" + (remaining === 1 ? "" : "s") + " remaining in this round")
+            : "Slot #" + (winningIndex + 1) + " • Ready for the next contestant!";
+
+          winnerModal.classList.add("open");
+          resetRoundBtn.disabled = false;
+          quickUploadBtn.disabled = false;
+          openEditorBtn.disabled = false;
+        }, 650);
+      }
+
+      /* =========================================================================
+         10. 20-PRIZE EDITOR & BULK / SINGLE / DRAG-DROP IMAGE UPLOADS
+         ========================================================================= */
+      function renderSlotsEditor() {
+        slotsGrid.innerHTML = prizes.map(function (p, i) {
+          var thumb = getPrizeThumbnailUrl(p);
+          var safeName = p.name.replace(/"/g, "&quot;");
+          return (
+            '<div class="slot-item">' +
+              '<span class="slot-num">#' + (i + 1) + '</span>' +
+              '<button type="button" class="slot-img-btn" data-slot-img="' + i + '" title="Upload image for Slot #' + (i + 1) + '">' +
+                '<img src="' + thumb + '" alt="' + safeName + '" />' +
+                '<span class="slot-img-overlay">UPLOAD</span>' +
+              '</button>' +
+              '<input type="text" class="slot-input" data-slot-name="' + i + '" value="' + safeName + '" maxlength="24" />' +
+            '</div>'
+          );
+        }).join("");
+
+        slotsGrid.querySelectorAll("[data-slot-name]").forEach(function (inp) {
+          inp.addEventListener("input", function (e) {
+            var idx = Number(e.target.getAttribute("data-slot-name"));
+            prizes[idx].name = e.target.value.toUpperCase() || ("PRIZE #" + (idx + 1));
+          });
+        });
+
+        slotsGrid.querySelectorAll("[data-slot-img]").forEach(function (btn) {
+          btn.addEventListener("click", function (e) {
+            editingSlotIndex = Number(e.currentTarget.getAttribute("data-slot-img"));
+            singleImageInput.value = "";
+            singleImageInput.click();
+          });
+        });
+      }
+
+      function openEditor() {
+        if (isSpinning || zoomPhase !== "idle") return;
+        renderSlotsEditor();
+        editorModal.classList.add("open");
+        spinBtn.disabled = true;
+      }
+
+      function closeEditor() {
+        editorModal.classList.remove("open");
+        spinBtn.disabled = isSpinning || winnerModal.classList.contains("open");
+        savePrizesToStorage();
+        updateLedReadout(getCenterPanelIndex(currentRotation));
+        updateRoundBadge();
+        drawWheel();
+      }
+
+      async function handleBulkFiles(fileList) {
+        var files = Array.prototype.slice.call(fileList || []).filter(function (f) {
+          return f && f.type && f.type.indexOf("image/") === 0;
+        });
+        if (files.length === 0) return;
+
+        var count = Math.min(files.length, PANEL_COUNT);
+        var loaded = 0;
+
+        for (var i = 0; i < count; i++) {
+          var item = await processUploadedImageFile(files[i]);
+          if (item) {
+            prizes[i] = {
+              id: "custom_" + Date.now() + "_" + i,
+              name: item.name,
+              dataUrl: item.dataUrl,
+              source: item.source
+            };
+            loaded++;
+          }
+        }
+
+        if (loaded > 0) {
+          wonIndices.clear();
+          winningIndex = -1;
+          savePrizesToStorage();
+          updateRoundBadge();
+          updateLedReadout(getCenterPanelIndex(currentRotation));
+          drawWheel();
+          if (editorModal.classList.contains("open")) {
+            renderSlotsEditor();
+          }
+          showToast("Loaded " + loaded + " prize image" + (loaded === 1 ? "" : "s") + " onto the Big Wheel!");
+        }
+      }
+
+      bulkImageInput.addEventListener("change", function (e) {
+        handleBulkFiles(e.target.files);
+      });
+
+      singleImageInput.addEventListener("change", async function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file || editingSlotIndex < 0 || editingSlotIndex >= PANEL_COUNT) return;
+        var item = await processUploadedImageFile(file);
+        if (item) {
+          prizes[editingSlotIndex] = {
+            id: "custom_" + Date.now() + "_" + editingSlotIndex,
+            name: item.name,
+            dataUrl: item.dataUrl,
+            source: item.source
+          };
+          savePrizesToStorage();
+          updateLedReadout(getCenterPanelIndex(currentRotation));
+          drawWheel();
+          if (editorModal.classList.contains("open")) {
+            renderSlotsEditor();
+          }
+          showToast("Updated Slot #" + (editingSlotIndex + 1) + ": " + item.name);
+        }
+      });
+
+      // Drag-and-Drop Image Files Anywhere onto the Studio Window
+      window.addEventListener("dragover", function (e) {
+        e.preventDefault();
+      });
+
+      window.addEventListener("drop", function (e) {
+        e.preventDefault();
+        if (isSpinning || zoomPhase !== "idle") return;
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          handleBulkFiles(e.dataTransfer.files);
+        }
+      });
+
+      /* =========================================================================
+         11. PANEL CLICK-TO-CUSTOMIZE WHEN STOPPED (NO DRAG-TO-SPIN)
+         ========================================================================= */
+      function getCanvasCoords(clientX, clientY) {
+        var rect = wheelCanvas.getBoundingClientRect();
+        return {
+          x: ((clientX - rect.left) / (rect.width || 1)) * CANVAS_W,
+          y: ((clientY - rect.top) / (rect.height || 1)) * CANVAS_H
+        };
+      }
+
+      wheelCanvas.addEventListener("click", function (e) {
+        if (isSpinning || zoomPhase !== "idle" || editorModal.classList.contains("open") || winnerModal.classList.contains("open")) {
+          return;
+        }
+        var pt = getCanvasCoords(e.clientX, e.clientY);
+        for (var i = visibleHitboxes.length - 1; i >= 0; i--) {
+          var hb = visibleHitboxes[i];
+          if (pt.x >= hb.xLeft && pt.x <= hb.xRight && pt.y >= hb.yTop && pt.y <= hb.yBot) {
+            editingSlotIndex = hb.index;
+            openEditor();
+            var targetInput = slotsGrid.querySelector('[data-slot-name="' + hb.index + '"]');
+            if (targetInput) {
+              targetInput.scrollIntoView({ block: "center", behavior: "smooth" });
+              targetInput.focus();
+            }
+            break;
+          }
+        }
+      });
+
+      /* =========================================================================
+         12. MAIN 60FPS ANIMATION LOOP (HEAVY FLYWHEEL + FINAL-25% CRAWL PUSH-IN)
+         ========================================================================= */
+      function animate(now) {
+        try {
+          var dt = Math.min((now - lastFrameTime) / 16.667, 3);
+          lastFrameTime = now;
+          marqueeTick += dt;
+          bulbFlashBoost = Math.max(0, bulbFlashBoost - 0.06 * dt);
+
+          if (isSpinning) {
+            var elapsed = Math.max(0, now - spinStartTime);
+            var t = Math.min(elapsed / spinDuration, 1);
+
+            // Heavy 1980s flywheel inertia curve
+            var baseEase = 1 - Math.pow(1 - t, 3.6);
+
+            // Subtle mechanical peg-resistance micro-hesitations over the final 25% crawl
+            var creepMod = 0;
+            if (t > 0.75 && t < 1) {
+              if (zoomPhase === "spin") {
+                applyBroadcastCamera("crawl");
+              }
+              var tailProg = (t - 0.75) / 0.25;
+              var envelope = Math.sin(tailProg * Math.PI);
+              var projRot = spinStartRot + (spinTargetRot - spinStartRot) * baseEase;
+              var pegPhase = ((projRot + getArcAngle() / 2) / getArcAngle()) * TAU;
+              creepMod = -0.0022 * envelope * Math.sin(pegPhase);
+            }
+
+            var eased = Math.max(0, Math.min(1, baseEase + creepMod));
+            var prevRot = currentRotation;
+
+            currentRotation = spinStartRot + (spinTargetRot - spinStartRot) * eased;
+            angularVelocity = currentRotation - prevRot;
+
+            var peg = getPegStepCount(currentRotation);
+            if (peg !== lastPegIndex) {
+              lastPegIndex = peg;
+              bulbFlashBoost = 1.0;
+
+              var speedRatio = Math.min(1.0, Math.abs(angularVelocity) * 14);
+              playHeavyClackerThud(speedRatio);
+
+              // Physical spring deflection on the 3D red studio arrow
+              var kick = Math.min(0.38, 0.14 + Math.abs(angularVelocity) * 2.2);
+              flapperAngle = -kick;
+              flapperVel = 0;
+            }
+
+            updateLedReadout(getCenterPanelIndex(currentRotation));
+
+            if (t >= 1) {
+              currentRotation = spinTargetRot;
+              angularVelocity = 0;
+              finishSpin();
+            }
+          }
+
+          // Heavy spring-damper settle on the red studio pointer arrow
+          var spring = -0.21 * flapperAngle;
+          flapperVel = (flapperVel + spring) * 0.76;
+          flapperAngle += flapperVel;
+
+          drawWheel();
+          updateAndDrawConfetti();
+        } catch (err) {}
+
+        try {
+          requestAnimationFrame(animate);
+        } catch (err) {}
+      }
+
+      /* =========================================================================
+         13. BUTTON EVENT LISTENERS & SYNCHRONOUS STARTUP
+         ========================================================================= */
+      function resizeConfetti() {
+        try {
+          var w = Math.max(300, window.innerWidth || 800);
+          var h = Math.max(300, window.innerHeight || 600);
+          if (confettiCanvas.width !== w || confettiCanvas.height !== h) {
+            confettiCanvas.width = w;
+            confettiCanvas.height = h;
+          }
+        } catch (e) {}
+      }
+
+      // ONLY clicking #spinBtn starts a spin (zero drag/keyboard spin triggers)
+      spinBtn.addEventListener("click", function () {
+        startHeavySpin();
+      });
+
+      quickUploadBtn.addEventListener("click", function () {
+        if (isSpinning || zoomPhase !== "idle") return;
+        bulkImageInput.value = "";
+        bulkImageInput.click();
+      });
+
+      editorBulkUploadBtn.addEventListener("click", function () {
+        bulkImageInput.value = "";
+        bulkImageInput.click();
+      });
+
+      openEditorBtn.addEventListener("click", openEditor);
+      closeEditorBtn.addEventListener("click", closeEditor);
+      saveEditorBtn.addEventListener("click", closeEditor);
+
+      restoreDefaultsBtn.addEventListener("click", function () {
+        prizes = buildDefaultPrizes();
+        wonIndices.clear();
+        winningIndex = -1;
+        savePrizesToStorage();
+        renderSlotsEditor();
+        updateRoundBadge();
+        updateLedReadout(getCenterPanelIndex(currentRotation));
+        drawWheel();
+        showToast("Restored all 20 default Showcase Showdown prizes!");
+      });
+
+      resetRoundBtn.addEventListener("click", function () {
+        if (zoomPhase !== "idle") return;
+        resetRound(false);
+      });
+
+      noRepeatToggle.addEventListener("change", function () {
+        updateRoundBadge();
+        drawWheel();
+      });
+
+      closeWinnerBtn.addEventListener("click", function () {
+        winnerModal.classList.remove("open");
+        spinBtn.disabled = isSpinning || editorModal.classList.contains("open");
+      });
+
+      muteBtn.addEventListener("click", function () {
+        isMuted = !isMuted;
+        muteBtn.textContent = isMuted ? "🔇" : "🔊";
+        if (!isMuted) ensureAudio();
+      });
+
+      // Immediate Synchronous Frame-1 Render
+      loadPrizesFromStorage();
+      resizeConfetti();
+      updateRoundBadge();
+      updateLedReadout(0);
+      drawWheel();
+
+      try {
+        requestAnimationFrame(animate);
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>
