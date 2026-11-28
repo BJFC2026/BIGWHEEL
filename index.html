@@ -2891,3 +2891,99 @@
         const w = Math.max(300, window.innerWidth || 800);
         const h = Math.max(300, window.innerHeight || 600);
         if (confettiCanvas.width !== w || confettiCanvas.height !== h) {
+          confettiCanvas.width = w;
+          confettiCanvas.height = h;
+        }
+      } catch (e) {}
+    }
+
+    spinBtn.addEventListener("click", () => {
+      startHeavySpin();
+    });
+
+    quickUploadBtn.addEventListener("click", () => {
+      if (isSpinning || zoomPhase !== "idle") return;
+      if (!guardHostAction()) return;
+      bulkImageInput.value = "";
+      bulkImageInput.click();
+    });
+
+    editorBulkUploadBtn.addEventListener("click", () => {
+      if (!guardHostAction()) return;
+      bulkImageInput.value = "";
+      bulkImageInput.click();
+    });
+
+    openEditorBtn.addEventListener("click", openEditor);
+    closeEditorBtn.addEventListener("click", closeEditor);
+    saveEditorBtn.addEventListener("click", closeEditor);
+
+    restoreDefaultsBtn.addEventListener("click", async () => {
+      if (!guardHostAction()) return;
+      prizes = buildDefaultPrizes();
+      wonIndices.clear();
+      winningIndex = -1;
+      renderSlotsEditor();
+      updateRoundBadge();
+      updateLedReadout(getCenterPanelIndex(currentRotation));
+      drawWheel();
+      await syncStateToCloud();
+      showToast("Restored & synced all 20 default Showcase Showdown prizes!");
+    });
+
+    resetRoundBtn.addEventListener("click", () => {
+      if (zoomPhase !== "idle") return;
+      if (!guardHostAction()) return;
+      resetRound(false);
+    });
+
+    noRepeatToggle.addEventListener("change", async () => {
+      if (!guardHostAction()) {
+        noRepeatToggle.checked = !noRepeatToggle.checked;
+        return;
+      }
+      updateRoundBadge();
+      drawWheel();
+      await syncStateToCloud();
+    });
+
+    changePasscodeBtn.addEventListener("click", () => {
+      if (!guardHostAction()) return;
+      openPinModal("change");
+    });
+
+    hostLockBtn.addEventListener("click", () => openPinModal("unlock"));
+    cancelPinBtn.addEventListener("click", closePinModal);
+    confirmPinBtn.addEventListener("click", handleConfirmPin);
+    pinInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleConfirmPin();
+    });
+
+    closeWinnerBtn.addEventListener("click", () => {
+      winnerModal.classList.remove("open");
+      updateHostButtonUI();
+    });
+
+    muteBtn.addEventListener("click", () => {
+      isMuted = !isMuted;
+      muteBtn.textContent = isMuted ? "🔇" : "🔊";
+      if (!isMuted) ensureAudio();
+    });
+
+    // Immediate Synchronous Frame-1 Render
+    loadPrizesFromLocal();
+    resizeConfetti();
+    updateHostButtonUI();
+    updateRoundBadge();
+    updateLedReadout(0);
+    drawWheel();
+
+    // Connect Live Cloud Sync if FIREBASE_CONFIG is filled in
+    initCloudSync();
+
+    try {
+      requestAnimationFrame(animate);
+    } catch (e) {}
+  </script>
+</body>
+</html>
