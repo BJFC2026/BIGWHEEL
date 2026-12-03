@@ -1,141 +1,277 @@
-<!DOCTYPE html>
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const defaultWheelUrl = "https://www.beighton-juniors-fc.co.uk/bigwheel";
+    const baseWheelUrl = (env.BIG_WHEEL_URL || defaultWheelUrl).trim();
+
+    const corsHeaders = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+    };
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: corsHeaders });
+    }
+
+    // Route 1: /pay -> Name entry (GET) or create SumUp checkout (POST)
+    if (url.pathname === "/pay") {
+      const price = Number(env.TICKET_PRICE_GBP || "5.00").toFixed(2);
+
+      if (request.method === "GET" && !url.searchParams.get("name")) {
+        return new Response(renderEntryPage(price, baseWheelUrl), {
+          status: 200,
+          headers: { "Content-Type": "text/html; charset=utf-8" },
+        });
+      }
+
+      let playerName = (url.searchParams.get("name") || "").trim();
+      if (request.method === "POST") {
+        const form = await request.formData();
+        playerName = String(form.get("playerName") || "").trim();
+      }
+      playerName = (playerName || "Anonymous Player").slice(0, 40);
+
+      const checkoutRef = "WHEEL_" + crypto.randomUUID();
+      const separator = baseWheelUrl.includes("?") ? "&" : "?";
+      const returnUrl = `${baseWheelUrl}${separator}ticket=${encodeURIComponent(checkoutRef)}`;
+
+      const sumupRes = await fetch("https://api.sumup.com/v0.1/checkouts", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${env.SUMUP_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          checkout_reference: checkoutRef,
+          amount: Number(price),
+          currency: "GBP",
+          merchant_code: env.SUMUP_MERCHANT_CODE,
+          description: `The Big Wheel — 1 Spin (${playerName})`,
+          redirect_url: returnUrl,
+          return_url: returnUrl,
+          hosted_checkout: { enabled: true },
+        }),
+      });
+
+      const checkoutData = await sumupRes.json();
+      if (!sumupRes.ok || !checkoutData.hosted_checkout_url) {
+        // If checkout creation fails, send player safely back to the club Big Wheel page
+        return Response.redirect(`${baseWheelUrl}${separator}payment=error`, 302);
+      }
+
+      await env.TICKETS_KV.put(
+        checkoutRef,
+        JSON.stringify({
+          id: checkoutData.id,
+          reference: checkoutRef,
+          playerName,
+          status: "pending",
+          createdAt: Date.now(),
+        }),
+        { expirationTtl: 60 * 60 * 24 }
+      );
+
+      return Response.redirect(checkoutData.hosted_checkout_url, 302);
+    }
+
+    // Route 2: Verify ticket payment & check whether the 1 spin is still unused
+    if (url.pathname === "/verify-ticket") {
+      const ticket = (url.searchParams.get("ticket") || "").trim();
+      if (!ticket) {
+        return jsonResponse({ valid: false, reason: "missing_ticket" }, 400, corsHeaders);
+      }
+
+      const raw = await env.TICKETS_KV.get(ticket);
+      if (!raw) {
+        return jsonResponse({ valid: false, reason: "not_found" }, 404, corsHeaders);
+      }
+
+      const record = JSON.parse(raw);
+      if (record.status === "used") {
+        return jsonResponse({ valid: false, reason: "already_used" }, 200, corsHeaders);
+      }
+
+      const checkRes = await fetch(`https://api.sumup.com/v0.1/checkouts/${record.id}`, {
+        headers: { "Authorization": `Bearer ${env.SUMUP_API_KEY}` },
+      });
+      const checkData = await checkRes.json();
+
+      if (checkData.status === "PAID") {
+        record.status = "paid_ready";
+        await env.TICKETS_KV.put(ticket, JSON.stringify(record), {
+          expirationTtl: 60 * 60 * 24 * 7,
+        });
+        return jsonResponse(
+          { valid: true, status: "paid_ready", playerName: record.playerName || "" },
+          200,
+          corsHeaders
+        );
+      }
+
+      return jsonResponse(
+        { valid: false, reason: "unpaid", status: checkData.status || "PENDING" },
+        200,
+        corsHeaders
+      );
+    }
+
+    // Route 3: Mark ticket used, save to Winners List, & email you the prize
+    if (url.pathname === "/winner-email" && request.method === "POST") {
+      const body = await request.json();
+      const { ticket, prizeName, slotNumber } = body || {};
+
+      if (!ticket || !prizeName) {
+        return jsonResponse({ ok: false, error: "missing_fields" }, 400, corsHeaders);
+      }
+
+      const raw = await env.TICKETS_KV.get(ticket);
+      if (!raw) {
+        return jsonResponse({ ok: false, error: "invalid_ticket" }, 403, corsHeaders);
+      }
+
+      const record = JSON.parse(raw);
+      if (record.status === "used") {
+        return jsonResponse({ ok: false, error: "ticket_already_redeemed" }, 409, corsHeaders);
+      }
+
+      const spunAt = Date.now();
+      const playerName = record.playerName || "Player";
+
+      record.status = "used";
+      record.prizeName = prizeName;
+      record.slotNumber = slotNumber;
+      record.spunAt = spunAt;
+
+      await env.TICKETS_KV.put(ticket, JSON.stringify(record), {
+        expirationTtl: 60 * 60 * 24 * 90,
+      });
+
+      const winnerKey = `WINNER_${spunAt}_${ticket.slice(-6)}`;
+      await env.TICKETS_KV.put(winnerKey, "", {
+        metadata: {
+          playerName,
+          prizeName,
+          slotNumber,
+          spunAt,
+          ticketRef: ticket.slice(0, 14) + "...",
+        },
+      });
+
+      const mailRes = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${env.RESEND_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: env.FROM_EMAIL,
+          to: [env.WINNER_NOTIFY_EMAIL],
+          subject: `Big Wheel Winner: ${playerName} won ${prizeName} (Slot #${slotNumber})`,
+          html: `
+            <h2>Big Wheel Prize Won!</h2>
+            <p><strong>Player:</strong> ${escapeHtml(playerName)}</p>
+            <p><strong>Prize:</strong> ${escapeHtml(prizeName)}</p>
+            <p><strong>Slot:</strong> #${escapeHtml(String(slotNumber))}</p>
+            <p><strong>Ticket / Checkout Ref:</strong> ${escapeHtml(ticket)}</p>
+            <p><strong>Time (UTC):</strong> ${new Date(spunAt).toISOString()}</p>
+          `,
+        }),
+      });
+
+      if (!mailRes.ok) {
+        const errText = await mailRes.text();
+        return jsonResponse({ ok: false, error: "email_failed", details: errText }, 502, corsHeaders);
+      }
+
+      return jsonResponse({ ok: true }, 200, corsHeaders);
+    }
+
+    // Route 4: Public JSON feed of all winners
+    if (url.pathname === "/winners") {
+      const list = await env.TICKETS_KV.list({ prefix: "WINNER_", limit: 200 });
+      const winners = (list.keys || [])
+        .map((k) => k.metadata)
+        .filter(Boolean)
+        .sort((a, b) => (b.spunAt || 0) - (a.spunAt || 0));
+
+      return jsonResponse({ winners }, 200, corsHeaders);
+    }
+
+    return Response.redirect(baseWheelUrl, 302);
+  },
+};
+
+function renderEntryPage(price, wheelUrl) {
+  return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>The Big Wheel — Official Winners Board</title>
+  <title>The Big Wheel — Enter to Spin</title>
   <style>
     body {
-      margin: 0;
-      min-height: 100vh;
-      background: radial-gradient(circle at 50% 25%, #16224a 0%, #070b1a 60%, #02040a 100%);
-      color: #f8fafc;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      padding: 28px 16px;
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 35%, #16224a 0%, #070b1a 60%, #02040a 100%);
+      color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; padding: 16px;
     }
-    .wrap {
-      max-width: 820px;
-      margin: 0 auto;
-      background: rgba(10, 16, 38, 0.95);
-      border: 3px solid #facc15;
-      border-radius: 20px;
-      padding: 24px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+    .card {
+      width: 100%; max-width: 400px; background: #0b132b; border: 3px solid #facc15;
+      border-radius: 20px; padding: 24px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.85);
     }
-    .header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 18px;
+    h1 { font-family: Impact, "Arial Black", sans-serif; color: #fef08a; letter-spacing: 1px; margin: 0 0 8px; }
+    p { font-size: 0.9rem; color: #cbd5e1; margin: 0 0 18px; line-height: 1.45; }
+    input {
+      width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 10px;
+      border: 2px solid #334155; background: #020617; color: #fff; font-size: 1rem; margin-bottom: 14px;
     }
-    h1 {
-      margin: 0;
-      font-family: Impact, "Arial Black", sans-serif;
-      font-size: 1.8rem;
-      letter-spacing: 1.2px;
-      color: #fef08a;
+    input:focus { outline: none; border-color: #facc15; }
+    button {
+      width: 100%; padding: 14px; border-radius: 12px; border: 2px solid #fef9c3;
+      background: linear-gradient(180deg, #fde047 0%, #eab308 100%); color: #090d1f;
+      font-family: Impact, "Arial Black", sans-serif; font-size: 1.15rem; letter-spacing: 1px; cursor: pointer;
     }
-    .play-link {
-      display: inline-block;
-      padding: 10px 18px;
-      border-radius: 10px;
-      background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
-      color: #090d1f;
-      font-weight: 900;
-      text-decoration: none;
-      font-size: 0.85rem;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      overflow: hidden;
-      border-radius: 12px;
-    }
-    th, td {
-      padding: 12px 14px;
-      text-align: left;
-      border-bottom: 1px solid rgba(56, 189, 248, 0.25);
-    }
-    th {
-      background: #090d1f;
-      color: #38bdf8;
-      font-size: 0.78rem;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
-    tr:hover td {
-      background: rgba(250, 204, 21, 0.08);
-    }
-    .prize-pill {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(250, 204, 21, 0.18);
-      border: 1px solid #facc15;
-      color: #fef08a;
-      font-weight: 800;
-      font-size: 0.84rem;
-    }
-    .empty {
-      text-align: center;
-      padding: 28px;
-      color: #94a3b8;
+    .back-link {
+      display: inline-block; margin-top: 14px; font-size: 0.82rem; color: #94a3b8; text-decoration: underline;
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="header">
-      <h1>★ THE BIG WHEEL — WINNERS BOARD ★</h1>
-      <a class="play-link" href="https://bigwheel-payments.beightonjuniorsfc.workers.dev/pay" target="_top">
-        SPIN THE WHEEL
-      </a>
-    </div>
-
-    <table>
-      <thead>
-        <tr>
-          <th>Winner</th>
-          <th>Prize Won</th>
-          <th>Slot</th>
-          <th>Date</th>
-        </tr>
-      </thead>
-      <tbody id="winnersBody">
-        <tr><td colspan="4" class="empty">Loading winners...</td></tr>
-      </tbody>
-    </table>
-  </div>
-
+  <form class="card" id="entryForm" method="POST" action="/pay">
+    <h1>★ THE BIG WHEEL ★</h1>
+    <p>Enter your name (for the Winners Board) to continue to SumUp checkout (£${price} for 1 spin).</p>
+    <input type="text" name="playerName" placeholder="Your Full Name or Facebook Name" maxlength="40" required />
+    <button type="submit">CONTINUE TO PAYMENT (£${price})</button>
+    <a class="back-link" href="${wheelUrl}">← Back to The Big Wheel</a>
+  </form>
   <script>
-    const WINNERS_API = "https://bigwheel-payments.beightonjuniorsfc.workers.dev/winners";
+    const WHEEL_URL = ${JSON.stringify(wheelUrl)};
+    // If the player went forward to SumUp and pressed the browser Back button, send them to the club Big Wheel page
+    window.addEventListener("pageshow", (e) => {
+      if (e.persisted || sessionStorage.getItem("bw_left_for_sumup") === "1") {
+        sessionStorage.removeItem("bw_left_for_sumup");
+        window.location.replace(WHEEL_URL);
+      }
+    });
+    document.getElementById("entryForm").addEventListener("submit", () => {
+      sessionStorage.setItem("bw_left_for_sumup", "1");
+    });
+  </script>
+</body>
+</html>`;
+}
 
-    async function loadWinners() {
-      const tbody = document.getElementById("winnersBody");
-      try {
-        const res = await fetch(WINNERS_API);
-        const data = await res.json();
-        const winners = data.winners || [];
+function jsonResponse(obj, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: { "Content-Type": "application/json", ...extraHeaders },
+  });
+}
 
-        if (winners.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="4" class="empty">No winners recorded yet — be the first to spin!</td></tr>';
-          return;
-        }
-
-        tbody.innerHTML = winners.map((w) => {
-          const dateStr = w.spunAt
-            ? new Date(w.spunAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
-            : "-";
-          return `
-            <tr>
-              <td><strong>${escapeHtml(w.playerName || "Player")}</strong></td>
-              <td><span class="prize-pill">${escapeHtml(w.prizeName || "")}</span></td>
-              <td>#${escapeHtml(String(w.slotNumber || "-"))}</td>
-              <td>${escapeHtml(dateStr)}</td>
-            </tr>
-          `;
-        }).join("");
-      } catch (err) {
-        tbody.innerHTML = '<tr><td colspan="4
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
