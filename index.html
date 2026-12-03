@@ -3157,6 +3157,41 @@
     try {
       requestAnimationFrame(animate);
     } catch (e) {}
+    .post-spin-actions {
+      display: none;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .post-spin-actions.visible {
+      display: flex;
+    }
+    .action-btn {
+      display: inline-block;
+      padding: 11px 18px;
+      border-radius: 12px;
+      font-weight: 900;
+      font-size: 0.9rem;
+      letter-spacing: 0.5px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .action-btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+    }
+    .action-btn-play {
+      background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
+      border: 2px solid #fef9c3;
+      color: #090d1f;
+    }
+    .action-btn-club {
+      background: rgba(15, 23, 42, 0.9);
+      border: 2px solid #38bdf8;
+      color: #e0f2fe;
+    }
   </script>
 </body>
 </html>
